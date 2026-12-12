@@ -30,6 +30,14 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - Preferences, likes, chats, and profile entry points with honest “coming next” states.
 - Layout and controls built with SwiftUI, keeping the existing iOS 13.5 deployment target in mind.
 
+## Visual preview
+
+The image below is a **static design mockup** of the planned Kiss discovery experience. It is included so visitors can review the visual direction without running Xcode. It is not a screenshot captured from the running iOS app.
+
+<p align="center">
+  <img src="docs/images/kiss-discover-preview.svg" alt="Kiss discovery screen design mockup showing a profile card and action buttons" width="420" />
+</p>
+
 ## Design vision
 
 See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the product direction, screen map, design principles, and planned phases.
@@ -54,13 +62,21 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - **SDWebImageSwiftUI** — remote profile image rendering in the discovery prototype.
 - **Xcode** — project and asset management.
 
-## Phase 2 implementation progress\n\n- Extracted the discovery profile presentation and swipe gesture handling into a reusable `KissProfileCard` SwiftUI view in `ContentView.swift`.\n- Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.\n- The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.\n\n## Tools used for this update
+## Phase 2 implementation progress
+
+- Extracted the discovery profile presentation and swipe gesture handling into a reusable `KissProfileCard` SwiftUI view in `ContentView.swift`.
+- Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.
+- The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.
+
+## Tools used for this update
 
 - **GitHub** — repository inspection, branch creation, and source/README updates.
 - **SwiftUI** — rebuilt the discovery screen and interactions.
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
-- **ImageGen** — created the visual concept board for the future product experience.\n- **GitHub** — committed the reusable profile-card refactor and README changelog.
+- **ImageGen** — created the visual concept board for the future product experience.
+- **GitHub** — committed the reusable profile-card refactor, design preview, and README changelog.
+- **SVG** — created a repository-hosted discovery-screen mockup that GitHub can render directly in this README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
 
