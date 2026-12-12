@@ -86,11 +86,12 @@ The discovery screen now uses a deterministic local decision engine instead of w
 - Tracks pass, like, and super-like decisions by profile ID.
 - Advances to the next undecided profile and prevents duplicate decisions while a swipe animation is running.
 - Maintains an action history so the rewind button reverses the most recent decision.
+- Persists local decisions and undo history with `UserDefaults`, so the demo state survives app relaunches.
 - Shows an explicit end-of-deck state after all demo profiles have been reviewed.
 - Provides a reset action to replay the local demo deck.
 - Labels feedback as a local demo decision; it does not imply a real like, mutual match, or server write.
 
-This phase is still a client-side prototype. Decisions are held in view state and are not persisted or synchronized with Firebase. Age/distance filters and backend-backed discovery remain future work.
+This phase is still a client-side prototype. Decisions and undo history persist locally with `UserDefaults`; they are not synchronized with Firebase or any server. Age/distance filters and backend-backed discovery remain future work.
 
 ## Tools used for this update
 
