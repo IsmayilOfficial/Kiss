@@ -54,13 +54,13 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - **SDWebImageSwiftUI** — remote profile image rendering in the discovery prototype.
 - **Xcode** — project and asset management.
 
-## Tools used for this update
+## Phase 2 implementation progress\n\n- Extracted the discovery profile presentation and swipe gesture handling into a reusable `KissProfileCard` SwiftUI view in `ContentView.swift`.\n- Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.\n- The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.\n\n## Tools used for this update
 
 - **GitHub** — repository inspection, branch creation, and source/README updates.
 - **SwiftUI** — rebuilt the discovery screen and interactions.
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
-- **ImageGen** — created the visual concept board for the future product experience.
+- **ImageGen** — created the visual concept board for the future product experience.\n- **GitHub** — committed the reusable profile-card refactor and README changelog.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
 
