@@ -996,6 +996,24 @@ private final class KissAuthManager: ObservableObject {
         }
     }
 
+    func refreshEmailVerificationStatus() {
+        guard let currentUser = Auth.auth().currentUser else { return }
+        isLoading = true
+        currentUser.reload { [weak self] error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                if let error = error {
+                    self?.statusMessage = error.localizedDescription
+                } else {
+                    self?.user = Auth.auth().currentUser
+                    self?.statusMessage = self?.user?.isEmailVerified == true
+                        ? "Your email is verified."
+                        : "Your email is not verified yet."
+                }
+            }
+        }
+    }
+
     func signOut() {
         do {
             try Auth.auth().signOut()
@@ -1138,6 +1156,9 @@ private struct KissProfileEditorView: View {
                                         auth.statusMessage = error?.localizedDescription ?? "Verification email sent."
                                     }
                                 }
+                            }
+                            Button("I've verified my email — refresh status") {
+                                auth.refreshEmailVerificationStatus()
                             }
                         }
                         Button(action: { auth.signOut() }) {
