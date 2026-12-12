@@ -1042,12 +1042,8 @@ private struct KissAuthenticationView: View {
                     Button(action: submit) {
                         HStack {
                             Spacer()
-                            if auth.isLoading {
-                                ActivityIndicator()
-                            } else {
-                                Text(isCreatingAccount ? "Create account" : "Sign in")
-                                    .fontWeight(.semibold)
-                            }
+                            Text(auth.isLoading ? "Please wait…" : (isCreatingAccount ? "Create account" : "Sign in"))
+                                .fontWeight(.semibold)
                             Spacer()
                         }
                     }
@@ -1099,12 +1095,6 @@ private struct KissAuthenticationView: View {
     }
 }
 
-private struct ActivityIndicator: View {
-    var body: some View {
-        ProgressView()
-    }
-}
-
 private struct KissProfileEditorView: View {
     @Environment(\.presentationMode) private var presentationMode
     @State private var profile: KissPersonalProfile
@@ -1132,8 +1122,12 @@ private struct KissProfileEditorView: View {
             Form {
                 Section(header: Text("ACCOUNT")) {
                     if let user = auth.user {
-                        Label(user.email ?? "Signed in", systemImage: "checkmark.shield.fill")
-                            .foregroundColor(KissStyle.ink)
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.shield.fill")
+                                .foregroundColor(KissStyle.pink)
+                            Text(user.email ?? "Signed in")
+                                .foregroundColor(KissStyle.ink)
+                        }
                         Text(user.isEmailVerified ? "Email verified" : "Email not verified yet")
                             .font(.footnote)
                             .foregroundColor(KissStyle.muted)
@@ -1146,8 +1140,8 @@ private struct KissProfileEditorView: View {
                                 }
                             }
                         }
-                        Button("Sign out", role: .destructive) {
-                            auth.signOut()
+                        Button(action: { auth.signOut() }) {
+                            Text("Sign out").foregroundColor(.red)
                         }
                         if let message = auth.statusMessage {
                             Text(message).font(.footnote).foregroundColor(KissStyle.muted)
