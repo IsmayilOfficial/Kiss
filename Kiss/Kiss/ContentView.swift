@@ -28,6 +28,140 @@ private struct KissProfile: Identifiable {
     let imageURL: String
 }
 
+
+private struct KissProfileCard: View {
+    let profile: KissProfile
+    @Binding var dragOffset: CGSize
+    let onSwipeLeft: () -> Void
+    let onSwipeRight: () -> Void
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottomLeading) {
+                WebImage(url: URL(string: profile.imageURL))
+                    .resizable()
+                    .placeholder(
+                        LinearGradient(
+                            gradient: Gradient(colors: [
+                                Color(red: 0.88, green: 0.78, blue: 0.88),
+                                Color(red: 0.53, green: 0.40, blue: 0.65)
+                            ]),
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .indicator(.activity)
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: .clear, location: 0.28),
+                        .init(color: Color.black.opacity(0.18), location: 0.52),
+                        .init(color: Color.black.opacity(0.82), location: 1.0)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "mappin.and.ellipse")
+                        Text(profile.city + " · " + profile.distance)
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.white.opacity(0.88))
+
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text(profile.name)
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                        Text("\\(profile.age)")
+                            .font(.system(size: 27, weight: .medium, design: .rounded))
+                        Spacer()
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(Color(red: 0.42, green: 0.75, blue: 1))
+                    }
+                    .foregroundColor(.white)
+
+                    Text(profile.bio)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(2)
+
+                    HStack(spacing: 7) {
+                        ForEach(profile.interests, id: \\.self) { interest in
+                            Text(interest)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(Color.white.opacity(0.20))
+                                .clipShape(Capsule())
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+                .padding(19)
+
+                VStack {
+                    HStack {
+                        Spacer()
+                        Text("NEW HERE")
+                            .font(.system(size: 9, weight: .heavy, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(KissStyle.pink)
+                            .clipShape(Capsule())
+                    }
+                    Spacer()
+                }
+                .padding(15)
+
+                if abs(dragOffset.width) > 25 {
+                    VStack {
+                        HStack {
+                            Text(dragOffset.width > 0 ? "LIKE" : "NOPE")
+                                .font(.system(size: 22, weight: .black, design: .rounded))
+                                .tracking(2)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 15)
+                                .padding(.vertical, 8)
+                                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white, lineWidth: 3))
+                                .rotationEffect(.degrees(dragOffset.width > 0 ? -12 : 12))
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                    .padding(22)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.white.opacity(0.75), lineWidth: 1))
+            .shadow(color: KissStyle.violet.opacity(0.16), radius: 22, y: 12)
+            .offset(x: dragOffset.width, y: dragOffset.height * 0.18)
+            .rotationEffect(.degrees(Double(dragOffset.width / 22)))
+            .gesture(
+                DragGesture()
+                    .onChanged { value in dragOffset = value.translation }
+                    .onEnded { value in
+                        if value.translation.width > 90 {
+                            onSwipeRight()
+                        } else if value.translation.width < -90 {
+                            onSwipeLeft()
+                        } else {
+                            withAnimation(.spring()) { dragOffset = .zero }
+                        }
+                    }
+            )
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var profileIndex = 0
     @State private var previousProfiles: [Int] = []
@@ -163,122 +297,12 @@ struct ContentView: View {
     }
 
     private var profileCard: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .bottomLeading) {
-                WebImage(url: URL(string: currentProfile.imageURL))
-                    .resizable()
-                    .placeholder(
-                        LinearGradient(gradient: Gradient(colors: [Color(red: 0.88, green: 0.78, blue: 0.88), Color(red: 0.53, green: 0.40, blue: 0.65)]), startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-                    .indicator(.activity)
-                    .scaledToFill()
-                    .frame(width: geometry.size.width, height: geometry.size.height)
-                    .clipped()
-
-                LinearGradient(
-                    gradient: Gradient(stops: [
-                        .init(color: .clear, location: 0.28),
-                        .init(color: Color.black.opacity(0.18), location: 0.52),
-                        .init(color: Color.black.opacity(0.82), location: 1.0)
-                    ]),
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "mappin.and.ellipse")
-                        Text(currentProfile.city + " · " + currentProfile.distance)
-                    }
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white.opacity(0.88))
-
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(currentProfile.name)
-                            .font(.system(size: 34, weight: .bold, design: .rounded))
-                        Text("\(currentProfile.age)")
-                            .font(.system(size: 27, weight: .medium, design: .rounded))
-                        Spacer()
-                        Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 20))
-                            .foregroundColor(Color(red: 0.42, green: 0.75, blue: 1))
-                    }
-                    .foregroundColor(.white)
-
-                    Text(currentProfile.bio)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white.opacity(0.9))
-                        .lineLimit(2)
-
-                    HStack(spacing: 7) {
-                        ForEach(currentProfile.interests, id: \.self) { interest in
-                            Text(interest)
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 7)
-                                .background(Color.white.opacity(0.20))
-                                .clipShape(Capsule())
-                        }
-                    }
-                    .padding(.top, 2)
-                }
-                .padding(19)
-
-                VStack {
-                    HStack {
-                        Spacer()
-                        Text("NEW HERE")
-                            .font(.system(size: 9, weight: .heavy, design: .rounded))
-                            .tracking(1.2)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(KissStyle.pink)
-                            .clipShape(Capsule())
-                    }
-                    Spacer()
-                }
-                .padding(15)
-
-                if abs(dragOffset.width) > 25 {
-                    VStack {
-                        HStack {
-                            Text(dragOffset.width > 0 ? "LIKE" : "NOPE")
-                                .font(.system(size: 22, weight: .black, design: .rounded))
-                                .tracking(2)
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 15)
-                                .padding(.vertical, 8)
-                                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white, lineWidth: 3))
-                                .rotationEffect(.degrees(dragOffset.width > 0 ? -12 : 12))
-                            Spacer()
-                        }
-                        Spacer()
-                    }
-                    .padding(22)
-                }
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.white.opacity(0.75), lineWidth: 1))
-            .shadow(color: KissStyle.violet.opacity(0.16), radius: 22, y: 12)
-            .offset(x: dragOffset.width, y: dragOffset.height * 0.18)
-            .rotationEffect(.degrees(Double(dragOffset.width / 22)))
-            .gesture(
-                DragGesture()
-                    .onChanged { value in dragOffset = value.translation }
-                    .onEnded { value in
-                        if value.translation.width > 90 {
-                            chooseLike()
-                        } else if value.translation.width < -90 {
-                            choosePass()
-                        } else {
-                            withAnimation(.spring()) { dragOffset = .zero }
-                        }
-                    }
-            )
-        }
+        KissProfileCard(
+            profile: currentProfile,
+            dragOffset: $dragOffset,
+            onSwipeLeft: { choosePass() },
+            onSwipeRight: { chooseLike() }
+        )
         .frame(maxWidth: .infinity)
         .frame(height: 440)
     }
