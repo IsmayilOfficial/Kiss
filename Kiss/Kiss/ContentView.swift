@@ -485,17 +485,17 @@ struct ContentView: View {
 
     private var decisionFeedbackTitle: String {
         switch lastDecision {
-        case .liked: return "LIKE SAVED"
-        case .superLiked: return "SUPER LIKE SAVED"
-        case .passed, .none: return "DECISION SAVED"
+        case .some(.liked): return "LIKE SAVED"
+        case .some(.superLiked): return "SUPER LIKE SAVED"
+        case .some(.passed), .none: return "DECISION SAVED"
         }
     }
 
     private var decisionFeedbackHeadline: String {
         switch lastDecision {
-        case .liked: return "Nice choice!"
-        case .superLiked: return "Standout choice!"
-        case .passed, .none: return "Keep exploring"
+        case .some(.liked): return "Nice choice!"
+        case .some(.superLiked): return "Standout choice!"
+        case .some(.passed), .none: return "Keep exploring"
         }
     }
 
