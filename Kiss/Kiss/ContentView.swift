@@ -29,6 +29,34 @@ private struct KissProfile: Identifiable {
 }
 
 
+private struct KissPersonalProfile: Codable {
+    var name: String = ""
+    var age: Int = 18
+    var city: String = ""
+    var bio: String = ""
+    var interests: String = ""
+    var photoURL: String = ""
+
+    static func load() -> KissPersonalProfile {
+        guard let data = UserDefaults.standard.data(forKey: "kiss.personalProfile"),
+              let profile = try? JSONDecoder().decode(KissPersonalProfile.self, from: data) else {
+            return KissPersonalProfile()
+        }
+        return profile
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        UserDefaults.standard.set(data, forKey: "kiss.personalProfile")
+    }
+
+    var isComplete: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 private enum KissDiscoveryDecision: String, Codable {
     case passed
     case liked
@@ -186,6 +214,7 @@ struct ContentView: View {
     @State private var showLikes = false
     @State private var showMessages = false
     @State private var showProfile = false
+    @State private var personalProfile = KissPersonalProfile.load()
     @State private var selectedTab = "Discover"
 
     private let profiles: [KissProfile] = [
@@ -390,7 +419,10 @@ struct ContentView: View {
             KissInfoSheet(symbol: "bubble.left.and.bubble.right.fill", title: "Messages", subtitle: "Your conversations will appear here once matching and chat are connected.")
         }
         .sheet(isPresented: $showProfile) {
-            KissInfoSheet(symbol: "person.crop.circle.fill", title: "Your profile", subtitle: "Profile creation and editing are planned for Phase 4.")
+            KissProfileEditorView(profile: personalProfile) { updatedProfile in
+                personalProfile = updatedProfile
+                personalProfile.save()
+            }
         }
     }
 
@@ -883,6 +915,85 @@ private struct KissOnboardingView: View {
             withAnimation(.easeInOut(duration: 0.25)) { page += 1 }
         } else {
             onComplete()
+        }
+    }
+}
+
+private struct KissProfileEditorView: View {
+    @Environment(\.presentationMode) private var presentationMode
+    @State private var profile: KissPersonalProfile
+    let onSave: (KissPersonalProfile) -> Void
+
+    init(profile: KissPersonalProfile, onSave: @escaping (KissPersonalProfile) -> Void) {
+        _profile = State(initialValue: profile)
+        self.onSave = onSave
+    }
+
+    private var cleanedProfile: KissPersonalProfile {
+        var value = profile
+        value.name = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.city = value.city.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.bio = value.bio.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.interests = value.interests.trimmingCharacters(in: .whitespacesAndNewlines)
+        value.photoURL = value.photoURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value
+    }
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section(header: Text("YOUR DETAILS")) {
+                    TextField("Display name", text: $profile.name)
+                        .textContentType(.name)
+                    Stepper(value: $profile.age, in: 18...99) {
+                        HStack {
+                            Text("Age")
+                            Spacer()
+                            Text(String(profile.age)).foregroundColor(KissStyle.muted)
+                        }
+                    }
+                    TextField("City", text: $profile.city)
+                        .textContentType(.addressCity)
+                }
+
+                Section(header: Text("ABOUT YOU")) {
+                    ZStack(alignment: .topLeading) {
+                        if profile.bio.isEmpty {
+                            Text("A few words about yourself...")
+                                .foregroundColor(.secondary)
+                                .padding(.top, 8)
+                                .padding(.leading, 5)
+                        }
+                        TextEditor(text: $profile.bio).frame(minHeight: 110)
+                    }
+                    TextField("Interests, separated by commas", text: $profile.interests)
+                }
+
+                Section(header: Text("PROFILE PHOTO")) {
+                    TextField("Image URL (optional)", text: $profile.photoURL)
+                        .keyboardType(.URL)
+                        .autocapitalization(.none)
+                }
+
+                Section {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.shield").foregroundColor(KissStyle.pink)
+                        Text("This profile is saved only on this device. Account sign-in, cloud sync, and photo uploads are not connected yet.")
+                            .font(.footnote)
+                            .foregroundColor(KissStyle.muted)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+            .navigationBarTitle("Your profile", displayMode: .inline)
+            .navigationBarItems(
+                leading: Button("Cancel") { presentationMode.wrappedValue.dismiss() },
+                trailing: Button("Save") {
+                    onSave(cleanedProfile)
+                    presentationMode.wrappedValue.dismiss()
+                }
+                .disabled(!cleanedProfile.isComplete)
+            )
         }
     }
 }
