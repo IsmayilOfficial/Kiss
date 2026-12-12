@@ -28,7 +28,7 @@ This document records the visual direction for the modernization of Kiss. The ac
 
 1. **Foundation and audit** — understand the legacy app, dependencies, deployment target, and configuration.
 2. **Visual redesign** — establish Kiss branding, reusable SwiftUI components, and the discovery experience.
-3. **Discovery engine** — reliable local swipe decisions, undo history, end-of-deck handling, then filters and preference handling. The current client-side demo state is implemented; backend persistence remains future work.
+3. **Discovery engine** — reliable local swipe decisions, undo history, end-of-deck handling, and local persistence are implemented. Age/distance filters and backend persistence remain future work.
 4. **Profiles and authentication** — onboarding, account management, photo upload, and profile editing.
 5. **Matches and messaging** — mutual-match logic, conversations, realtime messaging, and notifications.
 6. **Backend and trust** — Firebase data model, security rules, reporting/blocking, privacy, and abuse prevention.
