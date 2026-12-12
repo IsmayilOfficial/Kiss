@@ -76,7 +76,7 @@ private struct KissProfileCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
                         Text(profile.name)
                             .font(.system(size: 34, weight: .bold, design: .rounded))
-                        Text("\\(profile.age)")
+                        Text("\(profile.age)")
                             .font(.system(size: 27, weight: .medium, design: .rounded))
                         Spacer()
                         Image(systemName: "checkmark.seal.fill")
@@ -91,7 +91,7 @@ private struct KissProfileCard: View {
                         .lineLimit(2)
 
                     HStack(spacing: 7) {
-                        ForEach(profile.interests, id: \\.self) { interest in
+                        ForEach(profile.interests, id: \.self) { interest in
                             Text(interest)
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundColor(.white)
@@ -572,14 +572,14 @@ private struct KissOnboardingView: View {
                     Spacer(minLength: 26)
 
                     HStack(spacing: 8) {
-                        ForEach(0..<pages.count, id: \\.self) { index in
+                        ForEach(0..<pages.count, id: \.self) { index in
                             Capsule()
                                 .fill(index == page ? KissStyle.pink : KissStyle.pink.opacity(0.18))
                                 .frame(width: index == page ? 24 : 7, height: 7)
                         }
                     }
                     .accessibilityElement()
-                    .accessibilityLabel("Page \\(page + 1) of \\(pages.count)")
+                    .accessibilityLabel("Page \(page + 1) of \(pages.count)")
 
                     Button(action: advance) {
                         HStack(spacing: 9) {
