@@ -90,9 +90,13 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 
 ## Creator
 
-**Created by Ismayil Tahmazov.**
+**Ismayil Tahmazov** is a QA Engineer (Manual & Automation) and Software Developer focused on test automation and building simple, useful tools like Kiss.
 
-This app began as Ismayil’s project in 2020. The creator bio will be expanded with personal details supplied and approved by the creator.
+His technical toolkit includes **JavaScript, React, Python, Playwright, Selenium, Cucumber, Postman, Jira, and Git**. His interests include test automation, web applications, clean and simple tools that save time, game engines, and interactive projects.
+
+Ismayil created Kiss with the goal of making everyday experiences simpler, faster, and more distraction-free. His vision is for Kiss to become a reliable tool people can use every day.
+
+**Public profiles:** [GitHub](https://github.com/IsmayilOfficial) · [LinkedIn](https://www.linkedin.com/in/ismayil-tahmazov-3bab17141) · [Portfolio](https://color-shifting-portfolio.lovable.app)
 
 ---
 
