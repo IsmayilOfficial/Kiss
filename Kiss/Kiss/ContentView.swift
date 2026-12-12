@@ -29,13 +29,13 @@ private struct KissProfile: Identifiable {
 }
 
 
-private enum KissDiscoveryDecision {
+private enum KissDiscoveryDecision: String, Codable {
     case passed
     case liked
     case superLiked
 }
 
-private struct KissDiscoveryAction {
+private struct KissDiscoveryAction: Codable {
     let profileID: Int
     let decision: KissDiscoveryDecision
 }
@@ -174,10 +174,10 @@ private struct KissProfileCard: View {
 }
 
 struct ContentView: View {
-    @State private var decisions: [Int: KissDiscoveryDecision] = [:]
-    @State private var actionHistory: [KissDiscoveryAction] = []
+    @State private var decisions: [Int: KissDiscoveryDecision] = ContentView.loadDecisions()
+    @State private var actionHistory: [KissDiscoveryAction] = ContentView.loadActionHistory()
     @State private var dragOffset: CGSize = .zero
-    @State private var showMatch = false
+    @State private var showDecisionFeedback = false
     @State private var isProcessingDecision = false
     @State private var showFilters = false
     @State private var showLikes = false
@@ -208,6 +208,34 @@ struct ContentView: View {
             imageURL: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000"
         )
     ]
+
+    private static let decisionsStorageKey = "kiss.discovery.decisions"
+    private static let historyStorageKey = "kiss.discovery.history"
+
+    private static func loadDecisions() -> [Int: KissDiscoveryDecision] {
+        guard let data = UserDefaults.standard.data(forKey: decisionsStorageKey),
+              let saved = try? JSONDecoder().decode([Int: KissDiscoveryDecision].self, from: data) else {
+            return [:]
+        }
+        return saved
+    }
+
+    private static func loadActionHistory() -> [KissDiscoveryAction] {
+        guard let data = UserDefaults.standard.data(forKey: historyStorageKey),
+              let saved = try? JSONDecoder().decode([KissDiscoveryAction].self, from: data) else {
+            return []
+        }
+        return saved
+    }
+
+    private func persistDiscoveryState() {
+        if let data = try? JSONEncoder().encode(decisions) {
+            UserDefaults.standard.set(data, forKey: ContentView.decisionsStorageKey)
+        }
+        if let data = try? JSONEncoder().encode(actionHistory) {
+            UserDefaults.standard.set(data, forKey: ContentView.historyStorageKey)
+        }
+    }
 
     private var currentProfile: KissProfile? {
         profiles.first { decisions[$0.id] == nil }
@@ -517,6 +545,7 @@ struct ContentView: View {
         isProcessingDecision = true
         decisions[profile.id] = decision
         actionHistory.append(KissDiscoveryAction(profileID: profile.id, decision: decision))
+        persistDiscoveryState()
 
         withAnimation(.spring()) { dragOffset = offset }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
@@ -533,6 +562,7 @@ struct ContentView: View {
     private func rewind() {
         guard !isProcessingDecision, let lastAction = actionHistory.popLast() else { return }
         decisions.removeValue(forKey: lastAction.profileID)
+        persistDiscoveryState()
         withAnimation(.spring()) {
             dragOffset = .zero
             showMatch = false
@@ -542,6 +572,7 @@ struct ContentView: View {
     private func resetDemoDeck() {
         decisions.removeAll()
         actionHistory.removeAll()
+        persistDiscoveryState()
         dragOffset = .zero
         showMatch = false
         isProcessingDecision = false
