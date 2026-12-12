@@ -27,6 +27,7 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - Swipe left to pass and right to like.
 - Action buttons for rewind, pass, super-like, and like.
 - Lightweight match-style feedback for local demo interactions.
+- Three-step first-run introduction with a skip option and a local completion flag.
 - Preferences, likes, chats, and profile entry points with honest “coming next” states.
 - Layout and controls built with SwiftUI, keeping the existing iOS 13.5 deployment target in mind.
 
@@ -73,6 +74,8 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 ## Phase 2 implementation progress
 
 - Extracted the discovery profile presentation and swipe gesture handling into a reusable `KissProfileCard` SwiftUI view in `ContentView.swift`.
+- Added a three-page onboarding flow with animated page changes, progress indicators, a skip action, and local completion persistence through `UserDefaults`.
+- Corrected Swift string interpolation and key-path syntax in the profile and onboarding views.
 - Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.
 - The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.
 
@@ -82,8 +85,7 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - **SwiftUI** — rebuilt the discovery screen and interactions.
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
-- **ImageGen** — created the visual concept board for the future product experience.
-- **GitHub** — committed the reusable profile-card refactor, visual previews, and README changelog.
+- **GitHub** — committed the reusable profile-card refactor, onboarding flow, visual previews, and README updates.
 - **SVG** — created repository-hosted static and animated design previews for the README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
