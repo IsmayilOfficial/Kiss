@@ -67,7 +67,7 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 
 - **Swift / SwiftUI** — native iOS interface.
 - **UIKit lifecycle** — existing app entry point.
-- **Firebase / Firestore** — existing project integration; production data flows still need to be designed and secured.
+- **Firebase Authentication / Firestore** — email/password account flows plus the existing Firestore integration; profile data is still local.
 - **SDWebImageSwiftUI** — remote profile image rendering in the discovery prototype.
 - **Xcode** — project and asset management.
 
@@ -103,9 +103,18 @@ The first Phase 4 increment adds an editable personal profile screen.
 - Validate the required name, city, and bio fields before saving.
 - Persist the profile locally with `UserDefaults`, including across app relaunches.
 - Keep profile data separate from the sample discovery profiles.
-- Clearly label the experience as device-local; it does not create an account or upload personal data.
+- Add Firebase Email/Password account creation and sign-in, with a Firebase auth-state listener.
+- Add password-reset email, email-verification delivery/resend, and sign-out.
+- Show the signed-in email and verification state from Firebase's current user.
+- Keep profile details device-local; authentication does not yet upload profile fields or photos.
 
-**Authentication status:** Firebase is initialized in the legacy app, but Firebase Authentication is not yet configured or connected to a sign-in flow. This phase does not simulate successful sign-in. Secure account creation, sign-in, password recovery, photo storage, and cloud profile sync remain follow-up work once the Firebase Auth configuration and provider choices are confirmed.
+**Authentication setup required before testing:**
+1. In Firebase Console, open the Firebase project used by this app and enable **Authentication → Sign-in method → Email/Password**.
+2. Confirm the matching `GoogleService-Info.plist` is available at the path referenced by the Xcode project.
+3. From the `Kiss` directory run `pod install` to install Firebase Auth and refresh `Podfile.lock`.
+4. Open `Kiss.xcworkspace` (not the `.xcodeproj`) in Xcode.
+
+The app currently uses the legacy Firebase 6.27.0 dependency generation to match the existing Firestore integration. This is an intentional compatibility step, not a Firebase SDK upgrade. Account creation, sign-in, password reset, and email verification require the Firebase project configuration and network access. Profile sync, photo upload/storage, and server-side profile records remain future work.
 
 ## Tools used for this update
 
@@ -116,9 +125,10 @@ The first Phase 4 increment adds an editable personal profile screen.
 - **GitHub** — committed the reusable profile-card refactor, onboarding flow, visual previews, and README updates.
 - **Swift / SwiftUI** — implemented the local discovery decision state, undo history, and end-of-deck experience.
 - **SwiftUI** — added a validated, editable personal profile form with local persistence.
+- **Firebase Authentication** — added email/password account creation, sign-in, password reset, verification email, auth-state observation, and sign-out. The Firebase Console provider and local CocoaPods installation must be configured before testing.
 - **SVG** — created repository-hosted static and animated design previews for the README.
 
-> Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
+> Build status: the source changes have not been compiled in Xcode in this environment. Run `cd Kiss && pod install`, open `Kiss.xcworkspace`, configure the Firebase Email/Password provider, and build on macOS before shipping. No Firebase profile database, photo storage, or discovery backend has been added.
 
 ## Creator
 
