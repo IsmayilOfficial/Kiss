@@ -1,3 +1,71 @@
-# Kiss
-Tinder Clone app
-![](https://github.com/IsmayilOfficial/Kiss/blob/master/1.png)
+<p align="center">
+  <img src="assets/kiss-logo.svg" width="112" alt="Kiss app logo" />
+</p>
+
+<h1 align="center">Kiss</h1>
+<p align="center"><strong>Find your spark.</strong><br />A dating app concept, rebuilt with SwiftUI.</p>
+
+<p align="center">
+  <img alt="Platform" src="https://img.shields.io/badge/platform-iOS-111827?style=for-the-badge&logo=apple&logoColor=white" />
+  <img alt="Language" src="https://img.shields.io/badge/language-Swift-orange?style=for-the-badge&logo=swift&logoColor=white" />
+  <img alt="UI" src="https://img.shields.io/badge/UI-SwiftUI-6E5BFF?style=for-the-badge" />
+  <img alt="Status" src="https://img.shields.io/badge/status-in%20modernization-EC4899?style=for-the-badge" />
+</p>
+
+---
+
+## About
+
+Kiss is a dating app project created by **Ismayil Tahmazov** in June 2020. This repository is where the original app is being revived: keeping the original idea while rebuilding the experience with a cleaner interface, more thoughtful interactions, and a stronger technical foundation.
+
+The current redesign is a UI prototype. Profile examples and swipe actions are local demo content; they are not real users, likes, matches, or messages.
+
+## Phase 2 — Modern interface
+
+- Fresh Kiss visual identity with a pink-to-violet heart mark.
+- Redesigned discovery screen with a profile card, location, bio, and interest chips.
+- Swipe left to pass and right to like.
+- Action buttons for rewind, pass, super-like, and like.
+- Lightweight match-style feedback for local demo interactions.
+- Preferences, likes, chats, and profile entry points with honest “coming next” states.
+- Layout and controls built with SwiftUI, keeping the existing iOS 13.5 deployment target in mind.
+
+## Project roadmap
+
+| Phase | Focus | Status |
+|---|---|---|
+| 1 | Architecture and technical audit | Completed |
+| 2 | Modern SwiftUI redesign and brand identity | In progress |
+| 3 | Discovery engine and swipe state | Planned |
+| 4 | Profiles and authentication | Planned |
+| 5 | Real matches and messaging | Planned |
+| 6 | Firebase backend, security and privacy | Planned |
+| 7 | Accessibility, testing and release polish | Planned |
+
+## Technology
+
+- **Swift / SwiftUI** — native iOS interface.
+- **UIKit lifecycle** — existing app entry point.
+- **Firebase / Firestore** — existing project integration; production data flows still need to be designed and secured.
+- **SDWebImageSwiftUI** — remote profile image rendering in the discovery prototype.
+- **Xcode** — project and asset management.
+
+## Tools used for this update
+
+- **GitHub** — repository inspection, branch creation, and source/README updates.
+- **SwiftUI** — rebuilt the discovery screen and interactions.
+- **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
+- **SVG** — created a scalable Kiss logo mark for the README.
+- **ImageGen** — explored a visual direction for the brand and README presentation.
+
+> Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
+
+## Creator
+
+**Created by Ismayil Tahmazov.**
+
+This app began as Ismayil’s project in 2020. The creator bio will be expanded with personal details supplied and approved by the creator.
+
+---
+
+<p align="center">Made with ❤️ while bringing Kiss back to life.</p>

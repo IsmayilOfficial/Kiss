@@ -3,108 +3,464 @@
 //  Kiss
 //
 //  Created by Ismayil Tahmazov on 27.06.2020.
-//  Copyright © 2020 Ismayil Tahmazov. All rights reserved.
+//  Modernized in Phase 2 — December 2026.
 //
+
 import SwiftUI
-import Firebase
 import SDWebImageSwiftUI
 
+private enum KissStyle {
+    static let ink = Color(red: 0.12, green: 0.10, blue: 0.15)
+    static let muted = Color(red: 0.55, green: 0.52, blue: 0.59)
+    static let pink = Color(red: 0.96, green: 0.20, blue: 0.48)
+    static let violet = Color(red: 0.48, green: 0.27, blue: 0.83)
+    static let canvas = Color(red: 0.97, green: 0.96, blue: 0.98)
+}
+
+private struct KissProfile: Identifiable {
+    let id: Int
+    let name: String
+    let age: Int
+    let city: String
+    let distance: String
+    let bio: String
+    let interests: [String]
+    let imageURL: String
+}
 
 struct ContentView: View {
-    var body: some View{
-        ZStack{
-            
-            Color("Light").edgesIgnoringSafeArea(.all)
-            VStack{
-                     
-                     TopView()
-                     
-                     Spacer()
-                     BottomView()
-                 }
-            
-        }
-        
-     
-    
-        
+    @State private var profileIndex = 0
+    @State private var previousProfiles: [Int] = []
+    @State private var dragOffset: CGSize = .zero
+    @State private var showMatch = false
+    @State private var showFilters = false
+    @State private var showLikes = false
+    @State private var showMessages = false
+    @State private var showProfile = false
+    @State private var selectedTab = "Discover"
+
+    private let profiles: [KissProfile] = [
+        KissProfile(
+            id: 1, name: "Sofia", age: 24, city: "Baku",
+            distance: "2 km away",
+            bio: "Coffee enthusiast, weekend explorer and always looking for a new favourite place.",
+            interests: ["Coffee", "Travel", "Photography"],
+            imageURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000"
+        ),
+        KissProfile(
+            id: 2, name: "Maya", age: 26, city: "Baku",
+            distance: "4 km away",
+            bio: "A little bit of art, a lot of music, and spontaneous trips whenever possible.",
+            interests: ["Art", "Music", "Hiking"],
+            imageURL: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000"
+        ),
+        KissProfile(
+            id: 3, name: "Leyla", age: 23, city: "Sumqayit",
+            distance: "18 km away",
+            bio: "Bookshop browser and sunset chaser. Tell me about a place I should visit.",
+            interests: ["Books", "Nature", "Food"],
+            imageURL: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000"
+        )
+    ]
+
+    private var currentProfile: KissProfile {
+        profiles[profileIndex % profiles.count]
     }
-   
+
+    var body: some View {
+        ZStack {
+            KissStyle.canvas.edgesIgnoringSafeArea(.all)
+
+            VStack(spacing: 0) {
+                header
+
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("DISCOVER")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .tracking(2.2)
+                            .foregroundColor(KissStyle.pink)
+                        Text("Find your spark.")
+                            .font(.system(size: 27, weight: .bold, design: .rounded))
+                            .foregroundColor(KissStyle.ink)
+                    }
+                    Spacer()
+                    Button(action: { showFilters = true }) {
+                        Image(systemName: "slider.horizontal.3")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(KissStyle.ink)
+                            .frame(width: 44, height: 44)
+                            .background(Color.white)
+                            .clipShape(Circle())
+                            .shadow(color: KissStyle.ink.opacity(0.07), radius: 12, y: 5)
+                    }
+                    .accessibilityLabel("Discovery preferences")
+                }
+                .padding(.horizontal, 22)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+
+                profileCard
+                    .padding(.horizontal, 18)
+                    .padding(.bottom, 17)
+
+                actionBar
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 12)
+
+                bottomNavigation
+            }
+            .padding(.top, 4)
+
+            if showMatch {
+                matchOverlay
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+        }
+        .sheet(isPresented: $showFilters) {
+            KissInfoSheet(
+                symbol: "slider.horizontal.3",
+                title: "Your preferences",
+                subtitle: "Age range, distance and discovery filters are coming in the next phase."
+            )
+        }
+        .sheet(isPresented: $showLikes) {
+            KissInfoSheet(symbol: "heart.fill", title: "Your likes", subtitle: "Your liked profiles will live here. Real likes and matching arrive in a later phase.")
+        }
+        .sheet(isPresented: $showMessages) {
+            KissInfoSheet(symbol: "bubble.left.and.bubble.right.fill", title: "Messages", subtitle: "Your conversations will appear here once matching and chat are connected.")
+        }
+        .sheet(isPresented: $showProfile) {
+            KissInfoSheet(symbol: "person.crop.circle.fill", title: "Your profile", subtitle: "Profile creation and editing are planned for Phase 4.")
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 9) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13)
+                    .fill(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: 38, height: 38)
+                Image(systemName: "heart.fill")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.white)
+            }
+            Text("Kiss")
+                .font(.system(size: 25, weight: .heavy, design: .rounded))
+                .foregroundColor(KissStyle.ink)
+            Spacer()
+            HStack(spacing: 6) {
+                Circle().fill(Color.green).frame(width: 7, height: 7)
+                Text("GOOD VIBES ONLY")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(1.1)
+                    .foregroundColor(KissStyle.muted)
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 12)
+    }
+
+    private var profileCard: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .bottomLeading) {
+                WebImage(url: URL(string: currentProfile.imageURL))
+                    .resizable()
+                    .placeholder(
+                        LinearGradient(gradient: Gradient(colors: [Color(red: 0.88, green: 0.78, blue: 0.88), Color(red: 0.53, green: 0.40, blue: 0.65)]), startPoint: .topLeading, endPoint: .bottomTrailing)
+                    )
+                    .indicator(.activity)
+                    .scaledToFill()
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
+
+                LinearGradient(
+                    gradient: Gradient(stops: [
+                        .init(color: .clear, location: 0.28),
+                        .init(color: Color.black.opacity(0.18), location: 0.52),
+                        .init(color: Color.black.opacity(0.82), location: 1.0)
+                    ]),
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "mappin.and.ellipse")
+                        Text(currentProfile.city + " · " + currentProfile.distance)
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(.white.opacity(0.88))
+
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text(currentProfile.name)
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                        Text("\(currentProfile.age)")
+                            .font(.system(size: 27, weight: .medium, design: .rounded))
+                        Spacer()
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 20))
+                            .foregroundColor(Color(red: 0.42, green: 0.75, blue: 1))
+                    }
+                    .foregroundColor(.white)
+
+                    Text(currentProfile.bio)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(2)
+
+                    HStack(spacing: 7) {
+                        ForEach(currentProfile.interests, id: \.self) { interest in
+                            Text(interest)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(Color.white.opacity(0.20))
+                                .clipShape(Capsule())
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+                .padding(19)
+
+                VStack {
+                    HStack {
+                        Spacer()
+                        Text("NEW HERE")
+                            .font(.system(size: 9, weight: .heavy, design: .rounded))
+                            .tracking(1.2)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(KissStyle.pink)
+                            .clipShape(Capsule())
+                    }
+                    Spacer()
+                }
+                .padding(15)
+
+                if abs(dragOffset.width) > 25 {
+                    VStack {
+                        HStack {
+                            Text(dragOffset.width > 0 ? "LIKE" : "NOPE")
+                                .font(.system(size: 22, weight: .black, design: .rounded))
+                                .tracking(2)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 15)
+                                .padding(.vertical, 8)
+                                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color.white, lineWidth: 3))
+                                .rotationEffect(.degrees(dragOffset.width > 0 ? -12 : 12))
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                    .padding(22)
+                }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(Color.white.opacity(0.75), lineWidth: 1))
+            .shadow(color: KissStyle.violet.opacity(0.16), radius: 22, y: 12)
+            .offset(x: dragOffset.width, y: dragOffset.height * 0.18)
+            .rotationEffect(.degrees(Double(dragOffset.width / 22)))
+            .gesture(
+                DragGesture()
+                    .onChanged { value in dragOffset = value.translation }
+                    .onEnded { value in
+                        if value.translation.width > 90 {
+                            chooseLike()
+                        } else if value.translation.width < -90 {
+                            choosePass()
+                        } else {
+                            withAnimation(.spring()) { dragOffset = .zero }
+                        }
+                    }
+            )
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 440)
+    }
+
+    private var actionBar: some View {
+        HStack(alignment: .center, spacing: 0) {
+            actionButton(symbol: "arrow.uturn.backward", tint: Color(red: 0.91, green: 0.68, blue: 0.25), size: 48) {
+                rewind()
+            }
+            Spacer()
+            actionButton(symbol: "xmark", tint: Color(red: 0.95, green: 0.31, blue: 0.42), size: 58) {
+                choosePass()
+            }
+            Spacer()
+            actionButton(symbol: "star.fill", tint: Color(red: 0.35, green: 0.62, blue: 0.91), size: 48) {
+                chooseSuperLike()
+            }
+            Spacer()
+            actionButton(symbol: "heart.fill", tint: Color(red: 0.16, green: 0.72, blue: 0.53), size: 58) {
+                chooseLike()
+            }
+        }
+    }
+
+    private func actionButton(symbol: String, tint: Color, size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size == 58 ? 21 : 17, weight: .bold))
+                .foregroundColor(tint)
+                .frame(width: size, height: size)
+                .background(Color.white)
+                .clipShape(Circle())
+                .shadow(color: tint.opacity(0.20), radius: 13, y: 6)
+                .overlay(Circle().stroke(tint.opacity(0.12), lineWidth: 1))
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    private var bottomNavigation: some View {
+        HStack {
+            tabItem("Discover", symbol: "suit.heart.fill") { selectedTab = "Discover" }
+            Spacer()
+            tabItem("Likes", symbol: "heart") { showLikes = true; selectedTab = "Likes" }
+            Spacer()
+            tabItem("Chats", symbol: "bubble.left.and.bubble.right") { showMessages = true; selectedTab = "Chats" }
+            Spacer()
+            tabItem("Profile", symbol: "person.crop.circle") { showProfile = true; selectedTab = "Profile" }
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 13)
+        .padding(.bottom, 8)
+        .background(Color.white)
+        .overlay(Rectangle().fill(KissStyle.ink.opacity(0.06)).frame(height: 1), alignment: .top)
+    }
+
+    private func tabItem(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
+                Text(title).font(.system(size: 10, weight: .semibold))
+            }
+            .foregroundColor(selectedTab == title ? KissStyle.pink : KissStyle.muted)
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    private var matchOverlay: some View {
+        ZStack {
+            Color.black.opacity(0.78).edgesIgnoringSafeArea(.all)
+            VStack(spacing: 17) {
+                Image(systemName: "heart.circle.fill")
+                    .font(.system(size: 82))
+                    .foregroundColor(KissStyle.pink)
+                Text("YOU SENT A LIKE")
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .tracking(2.5)
+                    .foregroundColor(.white.opacity(0.8))
+                Text("Nice choice!")
+                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                Text("This is a local preview interaction. Mutual matching will be added with the backend.")
+                    .font(.system(size: 14))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(.white.opacity(0.75))
+                    .padding(.horizontal, 24)
+                Button(action: { showMatch = false; advanceProfile() }) {
+                    Text("Keep discovering")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
+                        .clipShape(Capsule())
+                }
+                .padding(.top, 8)
+            }
+            .padding(30)
+        }
+    }
+
+    private func choosePass() {
+        previousProfiles.append(profileIndex)
+        withAnimation(.spring()) { dragOffset = CGSize(width: -500, height: 20) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            dragOffset = .zero
+            advanceProfile()
+        }
+    }
+
+    private func chooseLike() {
+        previousProfiles.append(profileIndex)
+        withAnimation(.spring()) { dragOffset = CGSize(width: 500, height: 20) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            dragOffset = .zero
+            showMatch = true
+        }
+    }
+
+    private func chooseSuperLike() {
+        previousProfiles.append(profileIndex)
+        withAnimation(.spring()) { dragOffset = CGSize(width: 0, height: -500) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            dragOffset = .zero
+            showMatch = true
+        }
+    }
+
+    private func advanceProfile() {
+        withAnimation(.easeInOut(duration: 0.25)) {
+            profileIndex = (profileIndex + 1) % profiles.count
+        }
+    }
+
+    private func rewind() {
+        guard let last = previousProfiles.popLast() else { return }
+        withAnimation(.spring()) {
+            profileIndex = last
+            dragOffset = .zero
+            showMatch = false
+        }
+    }
+}
+
+private struct KissInfoSheet: View {
+    @Environment(\.presentationMode) private var presentationMode
+    let symbol: String
+    let title: String
+    let subtitle: String
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Capsule().fill(KissStyle.muted.opacity(0.25)).frame(width: 38, height: 5).padding(.top, 12)
+            Image(systemName: symbol)
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundColor(KissStyle.pink)
+                .padding(.top, 20)
+            Text(title)
+                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .foregroundColor(KissStyle.ink)
+            Text(subtitle)
+                .font(.system(size: 15))
+                .multilineTextAlignment(.center)
+                .foregroundColor(KissStyle.muted)
+                .padding(.horizontal, 24)
+            Button(action: { presentationMode.wrappedValue.dismiss() }) {
+                Text("Got it")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 15)
+                    .background(KissStyle.pink)
+                    .clipShape(Capsule())
+            }
+            .padding(.horizontal, 28)
+            Spacer()
+        }
+        .background(KissStyle.canvas.edgesIgnoringSafeArea(.all))
+    }
 }
 
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
         ContentView()
-    }
-}
-struct TopView: View {
-    var body: some View{
-        HStack{
-            Button(action: {
-                
-            }){
-                Image("person").resizable().frame(width: 35, height: 35)
-            }.foregroundColor(.gray)
-            Spacer()
-            Button(action: {
-                        
-                    }){
-                        Image(systemName: "flame.fill").resizable().frame(width: 30, height: 35)
-                    }.foregroundColor(.red)
-            Spacer()
-            Button(action: {
-                        
-                    }){
-                        Image("chat").resizable().frame(width: 35, height: 35)
-                    }.foregroundColor(.gray)
-        }.padding()
-    }
-}
-struct BottomView: View {
-    var body: some View{
-        HStack{
-            Button(action:{
-                
-            }){
-                Image("reload").resizable().frame(width: 25, height: 25).padding()
-            }.foregroundColor(.yellow).background(Color.white)
-            .shadow(radius: 25)
-            .clipShape(Circle())
-            
-        
-          
-            
-            Button(action:{
-                        
-                    }){
-                        Image("clear").resizable().frame(width: 30, height: 30).padding()
-                    }.foregroundColor(.pink).background(Color.white)
-                    .shadow(radius: 25)
-                    .clipShape(Circle())
-            
-            Button(action:{
-                                  
-                              }){
-                                  Image("star").resizable().frame(width: 25, height: 25).padding()
-                              }.foregroundColor(.blue).background(Color.white)
-                              .shadow(radius: 25)
-                              .clipShape(Circle())
-            Button(action:{
-                        
-                    }){
-                        Image("heart").resizable().frame(width: 35, height: 35).padding()
-                    }.foregroundColor(.red).background(Color.white)
-                    .shadow(radius: 25)
-                    .clipShape(Circle())
-            
-            Button(action:{
-                        
-                    }){
-                        Image("current").resizable().frame(width: 25, height: 25).padding()
-                    }.foregroundColor(.purple).background(Color.white)
-                    .shadow(radius: 25)
-                    .clipShape(Circle())
-
-        }
     }
 }
