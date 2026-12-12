@@ -22,7 +22,7 @@ private struct KissProfile: Identifiable {
     let name: String
     let age: Int
     let city: String
-    let distance: String
+    let distanceKm: Int
     let bio: String
     let interests: [String]
     let imageURL: String
@@ -79,7 +79,7 @@ private struct KissProfileCard: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
                         Image(systemName: "mappin.and.ellipse")
-                        Text(profile.city + " · " + profile.distance)
+                        Text(profile.city + " · " + "\(profile.distanceKm) km away")
                     }
                     .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white.opacity(0.88))
@@ -180,6 +180,9 @@ struct ContentView: View {
     @State private var showDecisionFeedback = false
     @State private var isProcessingDecision = false
     @State private var showFilters = false
+    @State private var minimumAge = ContentView.loadPreference("kiss.discovery.minimumAge", defaultValue: 18)
+    @State private var maximumAge = ContentView.loadPreference("kiss.discovery.maximumAge", defaultValue: 40)
+    @State private var maximumDistance = ContentView.loadPreference("kiss.discovery.maximumDistance", defaultValue: 50)
     @State private var showLikes = false
     @State private var showMessages = false
     @State private var showProfile = false
@@ -188,21 +191,21 @@ struct ContentView: View {
     private let profiles: [KissProfile] = [
         KissProfile(
             id: 1, name: "Sofia", age: 24, city: "Baku",
-            distance: "2 km away",
+            distanceKm: 2,
             bio: "Coffee enthusiast, weekend explorer and always looking for a new favourite place.",
             interests: ["Coffee", "Travel", "Photography"],
             imageURL: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=1000"
         ),
         KissProfile(
             id: 2, name: "Maya", age: 26, city: "Baku",
-            distance: "4 km away",
+            distanceKm: 4,
             bio: "A little bit of art, a lot of music, and spontaneous trips whenever possible.",
             interests: ["Art", "Music", "Hiking"],
             imageURL: "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=1000"
         ),
         KissProfile(
             id: 3, name: "Leyla", age: 23, city: "Sumqayit",
-            distance: "18 km away",
+            distanceKm: 18,
             bio: "Bookshop browser and sunset chaser. Tell me about a place I should visit.",
             interests: ["Books", "Nature", "Food"],
             imageURL: "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1000"
@@ -211,6 +214,11 @@ struct ContentView: View {
 
     private static let decisionsStorageKey = "kiss.discovery.decisions"
     private static let historyStorageKey = "kiss.discovery.history"
+
+    private static func loadPreference(_ key: String, defaultValue: Int) -> Int {
+        let storedValue = UserDefaults.standard.integer(forKey: key)
+        return storedValue == 0 ? defaultValue : storedValue
+    }
 
     private static func loadDecisions() -> [Int: KissDiscoveryDecision] {
         guard let data = UserDefaults.standard.data(forKey: decisionsStorageKey),
@@ -237,8 +245,54 @@ struct ContentView: View {
         }
     }
 
+    private var filteredUndecidedProfiles: [KissProfile] {
+        profiles.filter { profile in
+            decisions[profile.id] == nil &&
+            profile.age >= minimumAge && profile.age <= maximumAge &&
+            profile.distanceKm <= maximumDistance
+        }
+    }
+
     private var currentProfile: KissProfile? {
-        profiles.first { decisions[$0.id] == nil }
+        filteredUndecidedProfiles.first
+    }
+
+    private var hasUnreviewedProfiles: Bool {
+        profiles.contains { decisions[$0.id] == nil }
+    }
+
+    private var minimumAgeBinding: Binding<Double> {
+        Binding(get: { Double(minimumAge) }, set: { value in
+            minimumAge = min(Int(value), maximumAge)
+            persistPreferences()
+        })
+    }
+
+    private var maximumAgeBinding: Binding<Double> {
+        Binding(get: { Double(maximumAge) }, set: { value in
+            maximumAge = max(Int(value), minimumAge)
+            persistPreferences()
+        })
+    }
+
+    private var maximumDistanceBinding: Binding<Double> {
+        Binding(get: { Double(maximumDistance) }, set: { value in
+            maximumDistance = Int(value)
+            persistPreferences()
+        })
+    }
+
+    private func persistPreferences() {
+        UserDefaults.standard.set(minimumAge, forKey: "kiss.discovery.minimumAge")
+        UserDefaults.standard.set(maximumAge, forKey: "kiss.discovery.maximumAge")
+        UserDefaults.standard.set(maximumDistance, forKey: "kiss.discovery.maximumDistance")
+    }
+
+    private func resetPreferences() {
+        minimumAge = 18
+        maximumAge = 40
+        maximumDistance = 50
+        persistPreferences()
     }
 
     private var lastDecision: KissDiscoveryDecision? {
@@ -322,10 +376,11 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showFilters) {
-            KissInfoSheet(
-                symbol: "slider.horizontal.3",
-                title: "Your preferences",
-                subtitle: "Age range, distance and discovery filters are coming in the next phase."
+            KissDiscoveryPreferencesView(
+                minimumAge: minimumAgeBinding,
+                maximumAge: maximumAgeBinding,
+                maximumDistance: maximumDistanceBinding,
+                onReset: resetPreferences
             )
         }
         .sheet(isPresented: $showLikes) {
@@ -386,27 +441,42 @@ struct ContentView: View {
 
     private var emptyDiscoveryState: some View {
         VStack(spacing: 16) {
-            Image(systemName: "sparkles")
+            Image(systemName: hasUnreviewedProfiles ? "slider.horizontal.3" : "sparkles")
                 .font(.system(size: 54, weight: .light))
                 .foregroundColor(KissStyle.pink)
-            Text("You’re all caught up")
+            Text(hasUnreviewedProfiles ? "No profiles match" : "You’re all caught up")
                 .font(.system(size: 25, weight: .bold, design: .rounded))
                 .foregroundColor(KissStyle.ink)
-            Text("You’ve explored every demo profile. Reset the demo deck to discover them again.")
+            Text(hasUnreviewedProfiles
+                 ? "Try widening your age range or increasing your distance to see more people."
+                 : "You’ve explored every demo profile. Reset the demo deck to discover them again.")
                 .font(.system(size: 14))
                 .multilineTextAlignment(.center)
                 .foregroundColor(KissStyle.muted)
                 .padding(.horizontal, 28)
-            Button(action: resetDemoDeck) {
-                Text("Reset demo deck")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 13)
-                    .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
-                    .clipShape(Capsule())
+            if hasUnreviewedProfiles {
+                Button(action: resetPreferences) {
+                    Text("Reset preferences")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 13)
+                        .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
+            } else {
+                Button(action: resetDemoDeck) {
+                    Text("Reset demo deck")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 13)
+                        .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
+                        .clipShape(Capsule())
+                }
+                .buttonStyle(PlainButtonStyle())
             }
-            .buttonStyle(PlainButtonStyle())
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.white)
@@ -576,6 +646,90 @@ struct ContentView: View {
         dragOffset = .zero
         showDecisionFeedback = false
         isProcessingDecision = false
+    }
+}
+
+private struct KissDiscoveryPreferencesView: View {
+    @Environment(\.presentationMode) private var presentationMode
+    @Binding var minimumAge: Double
+    @Binding var maximumAge: Double
+    @Binding var maximumDistance: Double
+    let onReset: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            HStack {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("YOUR DISCOVERY")
+                        .font(.system(size: 10, weight: .heavy, design: .rounded))
+                        .tracking(2)
+                        .foregroundColor(KissStyle.pink)
+                    Text("Preferences")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundColor(KissStyle.ink)
+                }
+                Spacer()
+                Button(action: { presentationMode.wrappedValue.dismiss() }) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(KissStyle.muted)
+                        .frame(width: 34, height: 34)
+                        .background(Color.white)
+                        .clipShape(Circle())
+                }
+                .accessibilityLabel("Close preferences")
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Age range")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(KissStyle.ink)
+                    Spacer()
+                    Text("\(Int(minimumAge))–\(Int(maximumAge))")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(KissStyle.pink)
+                }
+                VStack(spacing: 8) {
+                    Slider(value: $minimumAge, in: 18...Double(maximumAge), step: 1)
+                    Slider(value: $maximumAge, in: Double(minimumAge)...60, step: 1)
+                }
+                Text("Choose the youngest and oldest ages you want to discover.")
+                    .font(.system(size: 12))
+                    .foregroundColor(KissStyle.muted)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Maximum distance")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(KissStyle.ink)
+                    Spacer()
+                    Text("\(Int(maximumDistance)) km")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(KissStyle.pink)
+                }
+                Slider(value: $maximumDistance, in: 5...100, step: 5)
+                Text("Only show demo profiles within this distance.")
+                    .font(.system(size: 12))
+                    .foregroundColor(KissStyle.muted)
+            }
+
+            Button(action: onReset) {
+                Text("Reset to defaults")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(KissStyle.pink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(KissStyle.pink.opacity(0.08))
+                    .clipShape(Capsule())
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(24)
+        .padding(.top, 12)
+        .background(KissStyle.canvas.edgesIgnoringSafeArea(.all))
     }
 }
 
