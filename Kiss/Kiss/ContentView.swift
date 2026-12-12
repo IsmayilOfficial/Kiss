@@ -8,6 +8,7 @@
 
 import SwiftUI
 import SDWebImageSwiftUI
+import FirebaseAuth
 
 private enum KissStyle {
     static let ink = Color(red: 0.12, green: 0.10, blue: 0.15)
@@ -919,9 +920,196 @@ private struct KissOnboardingView: View {
     }
 }
 
+private final class KissAuthManager: ObservableObject {
+    static let shared = KissAuthManager()
+
+    @Published private(set) var user: User?
+    @Published private(set) var isLoading = false
+    @Published var statusMessage: String?
+
+    private var authListener: AuthStateDidChangeListenerHandle?
+
+    private init() {
+        user = Auth.auth().currentUser
+        authListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            DispatchQueue.main.async {
+                self?.user = user
+            }
+        }
+    }
+
+    deinit {
+        if let listener = authListener {
+            Auth.auth().removeStateDidChangeListener(listener)
+        }
+    }
+
+    func createAccount(email: String, password: String) {
+        isLoading = true
+        statusMessage = nil
+        Auth.auth().createUser(withEmail: email, password: password) { [weak self] result, error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                if let error = error {
+                    self?.statusMessage = error.localizedDescription
+                    return
+                }
+                guard let user = result?.user else {
+                    self?.statusMessage = "The account could not be created. Please try again."
+                    return
+                }
+                user.sendEmailVerification { verificationError in
+                    DispatchQueue.main.async {
+                        if let verificationError = verificationError {
+                            self?.statusMessage = "Account created, but the verification email could not be sent: \(verificationError.localizedDescription)"
+                        } else {
+                            self?.statusMessage = "Account created. Check your inbox to verify your email address."
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func signIn(email: String, password: String) {
+        isLoading = true
+        statusMessage = nil
+        Auth.auth().signIn(withEmail: email, password: password) { [weak self] _, error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                self?.statusMessage = error?.localizedDescription ?? "You are signed in."
+            }
+        }
+    }
+
+    func sendPasswordReset(email: String) {
+        guard !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            statusMessage = "Enter your email address first."
+            return
+        }
+        isLoading = true
+        Auth.auth().sendPasswordReset(withEmail: email) { [weak self] error in
+            DispatchQueue.main.async {
+                self?.isLoading = false
+                self?.statusMessage = error?.localizedDescription ?? "If an account exists for that address, a password reset email has been sent."
+            }
+        }
+    }
+
+    func signOut() {
+        do {
+            try Auth.auth().signOut()
+            statusMessage = "You have been signed out."
+        } catch {
+            statusMessage = error.localizedDescription
+        }
+    }
+}
+
+private struct KissAuthenticationView: View {
+    @Environment(\.presentationMode) private var presentationMode
+    @ObservedObject private var auth = KissAuthManager.shared
+    @State private var email = ""
+    @State private var password = ""
+    @State private var isCreatingAccount = false
+
+    private var normalizedEmail: String {
+        email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    var body: some View {
+        NavigationView {
+            Form {
+                Section {
+                    Picker("Account action", selection: $isCreatingAccount) {
+                        Text("Sign in").tag(false)
+                        Text("Create account").tag(true)
+                    }
+                    .pickerStyle(SegmentedPickerStyle())
+                }
+
+                Section(header: Text("EMAIL ACCOUNT")) {
+                    TextField("Email address", text: $email)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.emailAddress)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                    SecureField("Password (at least 6 characters)", text: $password)
+                        .textContentType(isCreatingAccount ? .newPassword : .password)
+                }
+
+                Section {
+                    Button(action: submit) {
+                        HStack {
+                            Spacer()
+                            if auth.isLoading {
+                                ActivityIndicator()
+                            } else {
+                                Text(isCreatingAccount ? "Create account" : "Sign in")
+                                    .fontWeight(.semibold)
+                            }
+                            Spacer()
+                        }
+                    }
+                    .disabled(auth.isLoading || normalizedEmail.isEmpty || password.count < 6)
+
+                    if !isCreatingAccount {
+                        Button("Forgot password?") {
+                            auth.sendPasswordReset(email: normalizedEmail)
+                        }
+                        .disabled(auth.isLoading || normalizedEmail.isEmpty)
+                    }
+                }
+
+                if let message = auth.statusMessage {
+                    Section {
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundColor(KissStyle.muted)
+                    }
+                }
+
+                Section {
+                    Text("Authentication uses Firebase Email/Password. Enable this provider in your Firebase Console before testing. New accounts receive an email verification message.")
+                        .font(.footnote)
+                        .foregroundColor(KissStyle.muted)
+                }
+            }
+            .navigationBarTitle("Kiss account", displayMode: .inline)
+            .navigationBarItems(trailing: Button("Done") {
+                presentationMode.wrappedValue.dismiss()
+            })
+        }
+    }
+
+    private func submit() {
+        guard normalizedEmail.contains("@") else {
+            auth.statusMessage = "Enter a valid email address."
+            return
+        }
+        guard password.count >= 6 else {
+            auth.statusMessage = "Your password must contain at least 6 characters."
+            return
+        }
+        if isCreatingAccount {
+            auth.createAccount(email: normalizedEmail, password: password)
+        } else {
+            auth.signIn(email: normalizedEmail, password: password)
+        }
+    }
+}
+
+private struct ActivityIndicator: View {
+    var body: some View {
+        ProgressView()
+    }
+}
+
 private struct KissProfileEditorView: View {
     @Environment(\.presentationMode) private var presentationMode
     @State private var profile: KissPersonalProfile
+    @ObservedObject private var auth = KissAuthManager.shared
+    @State private var showAuthentication = false
     let onSave: (KissPersonalProfile) -> Void
 
     init(profile: KissPersonalProfile, onSave: @escaping (KissPersonalProfile) -> Void) {
@@ -942,6 +1130,38 @@ private struct KissProfileEditorView: View {
     var body: some View {
         NavigationView {
             Form {
+                Section(header: Text("ACCOUNT")) {
+                    if let user = auth.user {
+                        Label(user.email ?? "Signed in", systemImage: "checkmark.shield.fill")
+                            .foregroundColor(KissStyle.ink)
+                        Text(user.isEmailVerified ? "Email verified" : "Email not verified yet")
+                            .font(.footnote)
+                            .foregroundColor(KissStyle.muted)
+                        if !user.isEmailVerified {
+                            Button("Resend verification email") {
+                                user.sendEmailVerification { error in
+                                    DispatchQueue.main.async {
+                                        auth.statusMessage = error?.localizedDescription ?? "Verification email sent."
+                                    }
+                                }
+                            }
+                        }
+                        Button("Sign out", role: .destructive) {
+                            auth.signOut()
+                        }
+                        if let message = auth.statusMessage {
+                            Text(message).font(.footnote).foregroundColor(KissStyle.muted)
+                        }
+                    } else {
+                        Text("Sign in or create an account to establish your identity.")
+                            .font(.footnote)
+                            .foregroundColor(KissStyle.muted)
+                        Button("Sign in or create account") {
+                            showAuthentication = true
+                        }
+                    }
+                }
+
                 Section(header: Text("YOUR DETAILS")) {
                     TextField("Display name", text: $profile.name)
                         .textContentType(.name)
@@ -978,7 +1198,7 @@ private struct KissProfileEditorView: View {
                 Section {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "lock.shield").foregroundColor(KissStyle.pink)
-                        Text("This profile is saved only on this device. Account sign-in, cloud sync, and photo uploads are not connected yet.")
+                        Text("Your profile details are still saved only on this device. Firebase handles account credentials; cloud profile sync and photo uploads are not connected yet.")
                             .font(.footnote)
                             .foregroundColor(KissStyle.muted)
                     }
@@ -986,6 +1206,9 @@ private struct KissProfileEditorView: View {
                 }
             }
             .navigationBarTitle("Your profile", displayMode: .inline)
+            .sheet(isPresented: $showAuthentication) {
+                KissAuthenticationView()
+            }
             .navigationBarItems(
                 leading: Button("Cancel") { presentationMode.wrappedValue.dismiss() },
                 trailing: Button("Save") {
