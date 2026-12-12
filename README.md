@@ -38,6 +38,14 @@ The image below is a **static design mockup** of the planned Kiss discovery expe
   <img src="docs/images/kiss-discover-preview.svg" alt="Kiss discovery screen design mockup showing a profile card and action buttons" width="420" />
 </p>
 
+## Animated interaction preview
+
+This lightweight SVG simulation illustrates the intended profile-card swipe interaction. It is an animated design concept, **not a screen recording of the running iOS app**; real device footage can be added after the project is built and launched in Xcode.
+
+<p align="center">
+  <img src="docs/images/kiss-swipe-simulation.svg" alt="Animated concept showing a Kiss profile card swiping to like" width="420" />
+</p>
+
 ## Design vision
 
 See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the product direction, screen map, design principles, and planned phases.
@@ -75,8 +83,8 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
 - **ImageGen** — created the visual concept board for the future product experience.
-- **GitHub** — committed the reusable profile-card refactor, design preview, and README changelog.
-- **SVG** — created a repository-hosted discovery-screen mockup that GitHub can render directly in this README.
+- **GitHub** — committed the reusable profile-card refactor, visual previews, and README changelog.
+- **SVG** — created repository-hosted static and animated design previews for the README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
 
