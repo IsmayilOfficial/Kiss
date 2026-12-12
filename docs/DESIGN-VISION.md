@@ -44,7 +44,7 @@ This document records the visual direction for the modernization of Kiss. The ac
 
 ## Tools and technologies
 
-**Used in the modernization work:** Swift, SwiftUI, UIKit (existing app lifecycle), GitHub, Xcode project structure, SVG for scalable branding, and ImageGen for the concept-board exploration.
+**Used in the modernization work:** Swift, SwiftUI, UIKit (existing app lifecycle), GitHub, Xcode project structure, and SVG for scalable branding and repository-hosted visual previews.
 
 **Existing project integrations to verify during implementation:** Firebase/Firestore and SDWebImageSwiftUI.
 
