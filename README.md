@@ -27,8 +27,29 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - Swipe left to pass and right to like.
 - Action buttons for rewind, pass, super-like, and like.
 - Lightweight match-style feedback for local demo interactions.
+- Three-step first-run introduction with a skip option and a local completion flag.
 - Preferences, likes, chats, and profile entry points with honest “coming next” states.
 - Layout and controls built with SwiftUI, keeping the existing iOS 13.5 deployment target in mind.
+
+## Visual preview
+
+The image below is a **static design mockup** of the planned Kiss discovery experience. It is included so visitors can review the visual direction without running Xcode. It is not a screenshot captured from the running iOS app.
+
+<p align="center">
+  <img src="docs/images/kiss-discover-preview.svg" alt="Kiss discovery screen design mockup showing a profile card and action buttons" width="420" />
+</p>
+
+## Animated interaction preview
+
+This lightweight SVG simulation illustrates the intended profile-card swipe interaction. It is an animated design concept, **not a screen recording of the running iOS app**; real device footage can be added after the project is built and launched in Xcode.
+
+<p align="center">
+  <img src="docs/images/kiss-swipe-simulation.svg" alt="Animated concept showing a Kiss profile card swiping to like" width="420" />
+</p>
+
+## Design vision
+
+See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the product direction, screen map, design principles, and planned phases.
 
 ## Project roadmap
 
@@ -50,21 +71,34 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - **SDWebImageSwiftUI** — remote profile image rendering in the discovery prototype.
 - **Xcode** — project and asset management.
 
+## Phase 2 implementation progress
+
+- Extracted the discovery profile presentation and swipe gesture handling into a reusable `KissProfileCard` SwiftUI view in `ContentView.swift`.
+- Added a three-page onboarding flow with animated page changes, progress indicators, a skip action, and local completion persistence through `UserDefaults`.
+- Corrected Swift string interpolation and key-path syntax in the profile and onboarding views.
+- Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.
+- The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.
+
 ## Tools used for this update
 
 - **GitHub** — repository inspection, branch creation, and source/README updates.
 - **SwiftUI** — rebuilt the discovery screen and interactions.
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
-- **ImageGen** — explored a visual direction for the brand and README presentation.
+- **GitHub** — committed the reusable profile-card refactor, onboarding flow, visual previews, and README updates.
+- **SVG** — created repository-hosted static and animated design previews for the README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
 
 ## Creator
 
-**Created by Ismayil Tahmazov.**
+**Ismayil Tahmazov** is a QA Engineer (Manual & Automation) and Software Developer focused on test automation and building simple, useful tools like Kiss.
 
-This app began as Ismayil’s project in 2020. The creator bio will be expanded with personal details supplied and approved by the creator.
+His technical toolkit includes **JavaScript, React, Python, Playwright, Selenium, Cucumber, Postman, Jira, and Git**. His interests include test automation, web applications, clean and simple tools that save time, game engines, and interactive projects.
+
+Ismayil created Kiss with the goal of making everyday experiences simpler, faster, and more distraction-free. His vision is for Kiss to become a reliable tool people can use every day.
+
+**Public profiles:** [GitHub](https://github.com/IsmayilOfficial) · [LinkedIn](https://www.linkedin.com/in/ismayil-tahmazov-3bab17141) · [Portfolio](https://color-shifting-portfolio.lovable.app)
 
 ---
 
