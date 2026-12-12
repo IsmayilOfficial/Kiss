@@ -315,7 +315,7 @@ struct ContentView: View {
             }
             .padding(.top, 4)
 
-            if showMatch {
+            if showDecisionFeedback {
                 matchOverlay
                     .transition(.opacity)
                     .zIndex(2)
@@ -496,7 +496,7 @@ struct ContentView: View {
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white.opacity(0.75))
                     .padding(.horizontal, 24)
-                Button(action: { showMatch = false }) {
+                Button(action: { showDecisionFeedback = false }) {
                     Text("Keep discovering")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
@@ -552,9 +552,9 @@ struct ContentView: View {
             dragOffset = .zero
             isProcessingDecision = false
             if case .passed = decision {
-                showMatch = false
+                showDecisionFeedback = false
             } else {
-                showMatch = true
+                showDecisionFeedback = true
             }
         }
     }
@@ -565,7 +565,7 @@ struct ContentView: View {
         persistDiscoveryState()
         withAnimation(.spring()) {
             dragOffset = .zero
-            showMatch = false
+            showDecisionFeedback = false
         }
     }
 
@@ -574,7 +574,7 @@ struct ContentView: View {
         actionHistory.removeAll()
         persistDiscoveryState()
         dragOffset = .zero
-        showMatch = false
+        showDecisionFeedback = false
         isProcessingDecision = false
     }
 }
