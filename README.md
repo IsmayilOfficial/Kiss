@@ -56,8 +56,8 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 | Phase | Focus | Status |
 |---|---|---|
 | 1 | Architecture and technical audit | Completed |
-| 2 | Modern SwiftUI redesign and brand identity | In progress |
-| 3 | Discovery engine and swipe state | Planned |
+| 2 | Modern SwiftUI redesign and brand identity | Completed |
+| 3 | Discovery engine and swipe state | In progress |
 | 4 | Profiles and authentication | Planned |
 | 5 | Real matches and messaging | Planned |
 | 6 | Firebase backend, security and privacy | Planned |
@@ -79,6 +79,22 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - Kept profile data supplied by the parent view and exposed swipe outcomes through callbacks, making the card easier to reuse and test.
 - The current profiles and interactions remain local demonstration data; no real account, match, or messaging service is connected.
 
+## Phase 3 — Discovery engine
+
+The discovery screen now uses a deterministic local decision engine instead of wrapping through the same sample profiles indefinitely.
+
+- Tracks pass, like, and super-like decisions by profile ID.
+- Advances to the next undecided profile and prevents duplicate decisions while a swipe animation is running.
+- Maintains an action history so the rewind button reverses the most recent decision.
+- Persists local decisions and undo history with `UserDefaults`, so the demo state survives app relaunches.
+- Filters undecided profiles by a configurable age range and maximum distance.
+- Persists discovery preferences locally and distinguishes an empty filtered result from a fully reviewed deck.
+- Shows an explicit end-of-deck state after all demo profiles have been reviewed.
+- Provides a reset action to replay the local demo deck.
+- Labels feedback as a local demo decision; it does not imply a real like, mutual match, or server write.
+
+This phase is still a client-side prototype. Decisions, undo history, and discovery preferences persist locally with `UserDefaults`; they are not synchronized with Firebase or any server. Backend-backed discovery remains future work.
+
 ## Tools used for this update
 
 - **GitHub** — repository inspection, branch creation, and source/README updates.
@@ -86,6 +102,7 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
 - **GitHub** — committed the reusable profile-card refactor, onboarding flow, visual previews, and README updates.
+- **Swift / SwiftUI** — implemented the local discovery decision state, undo history, and end-of-deck experience.
 - **SVG** — created repository-hosted static and animated design previews for the README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
