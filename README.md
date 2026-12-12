@@ -57,8 +57,8 @@ See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the p
 |---|---|---|
 | 1 | Architecture and technical audit | Completed |
 | 2 | Modern SwiftUI redesign and brand identity | Completed |
-| 3 | Discovery engine and swipe state | In progress |
-| 4 | Profiles and authentication | Planned |
+| 3 | Discovery engine and swipe state | Completed |
+| 4 | Profiles and authentication | In progress |
 | 5 | Real matches and messaging | Planned |
 | 6 | Firebase backend, security and privacy | Planned |
 | 7 | Accessibility, testing and release polish | Planned |
@@ -95,6 +95,18 @@ The discovery screen now uses a deterministic local decision engine instead of w
 
 This phase is still a client-side prototype. Decisions, undo history, and discovery preferences persist locally with `UserDefaults`; they are not synchronized with Firebase or any server. Backend-backed discovery remains future work.
 
+## Phase 4 — Profiles and authentication
+
+The first Phase 4 increment adds an editable personal profile screen.
+
+- Edit display name, age, city, bio, interests, and an optional profile-photo URL.
+- Validate the required name, city, and bio fields before saving.
+- Persist the profile locally with `UserDefaults`, including across app relaunches.
+- Keep profile data separate from the sample discovery profiles.
+- Clearly label the experience as device-local; it does not create an account or upload personal data.
+
+**Authentication status:** Firebase is initialized in the legacy app, but Firebase Authentication is not yet configured or connected to a sign-in flow. This phase does not simulate successful sign-in. Secure account creation, sign-in, password recovery, photo storage, and cloud profile sync remain follow-up work once the Firebase Auth configuration and provider choices are confirmed.
+
 ## Tools used for this update
 
 - **GitHub** — repository inspection, branch creation, and source/README updates.
@@ -103,6 +115,7 @@ This phase is still a client-side prototype. Decisions, undo history, and discov
 - **SVG** — created a scalable Kiss logo mark for the README.
 - **GitHub** — committed the reusable profile-card refactor, onboarding flow, visual previews, and README updates.
 - **Swift / SwiftUI** — implemented the local discovery decision state, undo history, and end-of-deck experience.
+- **SwiftUI** — added a validated, editable personal profile form with local persistence.
 - **SVG** — created repository-hosted static and animated design previews for the README.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
