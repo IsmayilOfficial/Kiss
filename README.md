@@ -30,6 +30,10 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - Preferences, likes, chats, and profile entry points with honest “coming next” states.
 - Layout and controls built with SwiftUI, keeping the existing iOS 13.5 deployment target in mind.
 
+## Design vision
+
+See [the Kiss design vision and future roadmap](docs/DESIGN-VISION.md) for the product direction, screen map, design principles, and planned phases.
+
 ## Project roadmap
 
 | Phase | Focus | Status |
@@ -56,7 +60,7 @@ The current redesign is a UI prototype. Profile examples and swipe actions are l
 - **SwiftUI** — rebuilt the discovery screen and interactions.
 - **SDWebImageSwiftUI** — profile image loading using the dependency already present in the project.
 - **SVG** — created a scalable Kiss logo mark for the README.
-- **ImageGen** — explored a visual direction for the brand and README presentation.
+- **ImageGen** — created the visual concept board for the future product experience.
 
 > Build status: the source changes have not been compiled in Xcode in this environment. Please open `Kiss/Kiss.xcodeproj` and build on macOS before shipping. Firebase configuration and backend behavior have not been changed in this phase.
 
