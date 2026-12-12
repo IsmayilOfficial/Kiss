@@ -29,6 +29,17 @@ private struct KissProfile: Identifiable {
 }
 
 
+private enum KissDiscoveryDecision {
+    case passed
+    case liked
+    case superLiked
+}
+
+private struct KissDiscoveryAction {
+    let profileID: Int
+    let decision: KissDiscoveryDecision
+}
+
 private struct KissProfileCard: View {
     let profile: KissProfile
     @Binding var dragOffset: CGSize
@@ -163,10 +174,11 @@ private struct KissProfileCard: View {
 }
 
 struct ContentView: View {
-    @State private var profileIndex = 0
-    @State private var previousProfiles: [Int] = []
+    @State private var decisions: [Int: KissDiscoveryDecision] = [:]
+    @State private var actionHistory: [KissDiscoveryAction] = []
     @State private var dragOffset: CGSize = .zero
     @State private var showMatch = false
+    @State private var isProcessingDecision = false
     @State private var showFilters = false
     @State private var showLikes = false
     @State private var showMessages = false
@@ -197,8 +209,12 @@ struct ContentView: View {
         )
     ]
 
-    private var currentProfile: KissProfile {
-        profiles[profileIndex % profiles.count]
+    private var currentProfile: KissProfile? {
+        profiles.first { decisions[$0.id] == nil }
+    }
+
+    private var lastDecision: KissDiscoveryDecision? {
+        actionHistory.last?.decision
     }
 
     @State private var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "kiss.onboarding.completed")
@@ -253,13 +269,15 @@ struct ContentView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 16)
 
-                profileCard
+                discoveryCardArea
                     .padding(.horizontal, 18)
                     .padding(.bottom, 17)
 
                 actionBar
                     .padding(.horizontal, 24)
                     .padding(.bottom, 12)
+                    .opacity(currentProfile == nil ? 0.45 : 1)
+                    .disabled(currentProfile == nil || isProcessingDecision)
 
                 bottomNavigation
             }
@@ -315,15 +333,53 @@ struct ContentView: View {
         .padding(.bottom, 12)
     }
 
-    private var profileCard: some View {
-        KissProfileCard(
-            profile: currentProfile,
-            dragOffset: $dragOffset,
-            onSwipeLeft: { choosePass() },
-            onSwipeRight: { chooseLike() }
-        )
-        .frame(maxWidth: .infinity)
-        .frame(height: 440)
+    @ViewBuilder
+    private var discoveryCardArea: some View {
+        if let profile = currentProfile {
+            KissProfileCard(
+                profile: profile,
+                dragOffset: $dragOffset,
+                onSwipeLeft: { choosePass() },
+                onSwipeRight: { chooseLike() }
+            )
+            .frame(maxWidth: .infinity)
+            .frame(height: 440)
+            .accessibilityElement(children: .contain)
+        } else {
+            emptyDiscoveryState
+                .frame(maxWidth: .infinity)
+                .frame(height: 440)
+        }
+    }
+
+    private var emptyDiscoveryState: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 54, weight: .light))
+                .foregroundColor(KissStyle.pink)
+            Text("You’re all caught up")
+                .font(.system(size: 25, weight: .bold, design: .rounded))
+                .foregroundColor(KissStyle.ink)
+            Text("You’ve explored every demo profile. Reset the demo deck to discover them again.")
+                .font(.system(size: 14))
+                .multilineTextAlignment(.center)
+                .foregroundColor(KissStyle.muted)
+                .padding(.horizontal, 28)
+            Button(action: resetDemoDeck) {
+                Text("Reset demo deck")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 13)
+                    .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
+                    .clipShape(Capsule())
+            }
+            .buttonStyle(PlainButtonStyle())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.white)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(KissStyle.violet.opacity(0.10), lineWidth: 1))
     }
 
     private var actionBar: some View {
@@ -395,19 +451,19 @@ struct ContentView: View {
                 Image(systemName: "heart.circle.fill")
                     .font(.system(size: 82))
                     .foregroundColor(KissStyle.pink)
-                Text("YOU SENT A LIKE")
+                Text(decisionFeedbackTitle)
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .tracking(2.5)
                     .foregroundColor(.white.opacity(0.8))
-                Text("Nice choice!")
+                Text(decisionFeedbackHeadline)
                     .font(.system(size: 34, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                Text("This is a local preview interaction. Mutual matching will be added with the backend.")
+                Text("Saved in this local demo only. This is not a real like or match.")
                     .font(.system(size: 14))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white.opacity(0.75))
                     .padding(.horizontal, 24)
-                Button(action: { showMatch = false; advanceProfile() }) {
+                Button(action: { showMatch = false }) {
                     Text("Keep discovering")
                         .font(.system(size: 15, weight: .bold))
                         .foregroundColor(.white)
@@ -422,46 +478,66 @@ struct ContentView: View {
         }
     }
 
-    private func choosePass() {
-        previousProfiles.append(profileIndex)
-        withAnimation(.spring()) { dragOffset = CGSize(width: -500, height: 20) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            dragOffset = .zero
-            advanceProfile()
+    private var decisionFeedbackTitle: String {
+        switch lastDecision {
+        case .liked: return "LIKE SAVED"
+        case .superLiked: return "SUPER LIKE SAVED"
+        case .passed, .none: return "DECISION SAVED"
         }
+    }
+
+    private var decisionFeedbackHeadline: String {
+        switch lastDecision {
+        case .liked: return "Nice choice!"
+        case .superLiked: return "Standout choice!"
+        case .passed, .none: return "Keep exploring"
+        }
+    }
+
+    private func choosePass() {
+        recordDecision(.passed, offset: CGSize(width: -500, height: 20))
     }
 
     private func chooseLike() {
-        previousProfiles.append(profileIndex)
-        withAnimation(.spring()) { dragOffset = CGSize(width: 500, height: 20) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            dragOffset = .zero
-            showMatch = true
-        }
+        recordDecision(.liked, offset: CGSize(width: 500, height: 20))
     }
 
     private func chooseSuperLike() {
-        previousProfiles.append(profileIndex)
-        withAnimation(.spring()) { dragOffset = CGSize(width: 0, height: -500) }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            dragOffset = .zero
-            showMatch = true
-        }
+        recordDecision(.superLiked, offset: CGSize(width: 0, height: -500))
     }
 
-    private func advanceProfile() {
-        withAnimation(.easeInOut(duration: 0.25)) {
-            profileIndex = (profileIndex + 1) % profiles.count
+    private func recordDecision(_ decision: KissDiscoveryDecision, offset: CGSize) {
+        guard !isProcessingDecision, let profile = currentProfile else { return }
+
+        isProcessingDecision = true
+        decisions[profile.id] = decision
+        actionHistory.append(KissDiscoveryAction(profileID: profile.id, decision: decision))
+
+        withAnimation(.spring()) { dragOffset = offset }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
+            dragOffset = .zero
+            isProcessingDecision = false
+            if decision != .passed {
+                showMatch = true
+            }
         }
     }
 
     private func rewind() {
-        guard let last = previousProfiles.popLast() else { return }
+        guard !isProcessingDecision, let lastAction = actionHistory.popLast() else { return }
+        decisions.removeValue(forKey: lastAction.profileID)
         withAnimation(.spring()) {
-            profileIndex = last
             dragOffset = .zero
             showMatch = false
         }
+    }
+
+    private func resetDemoDeck() {
+        decisions.removeAll()
+        actionHistory.removeAll()
+        dragOffset = .zero
+        showMatch = false
+        isProcessingDecision = false
     }
 }
 
