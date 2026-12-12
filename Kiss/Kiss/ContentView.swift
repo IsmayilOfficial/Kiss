@@ -201,7 +201,26 @@ struct ContentView: View {
         profiles[profileIndex % profiles.count]
     }
 
+    @State private var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "kiss.onboarding.completed")
+
     var body: some View {
+        Group {
+            if hasCompletedOnboarding {
+                mainAppView
+                    .transition(.opacity)
+            } else {
+                KissOnboardingView {
+                    UserDefaults.standard.set(true, forKey: "kiss.onboarding.completed")
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        hasCompletedOnboarding = true
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private var mainAppView: some View {
         ZStack {
             KissStyle.canvas.edgesIgnoringSafeArea(.all)
 
@@ -442,6 +461,160 @@ struct ContentView: View {
             profileIndex = last
             dragOffset = .zero
             showMatch = false
+        }
+    }
+}
+
+private struct KissOnboardingView: View {
+    @State private var page = 0
+    let onComplete: () -> Void
+
+    private let pages: [(eyebrow: String, title: String, detail: String, symbol: String)] = [
+        ("WELCOME TO KISS", "Find your spark.", "Meet people nearby and discover the little things you have in common.", "heart.fill"),
+        ("MAKE IT MEANINGFUL", "More than a swipe.", "Start with shared interests, genuine curiosity, and conversations that feel natural.", "sparkles"),
+        ("YOUR STORY, YOUR PACE", "Take it at your pace.", "Choose who you connect with. Your experience should always feel comfortable and in your control.", "hand.raised.fill")
+    ]
+
+    private var currentPage: (eyebrow: String, title: String, detail: String, symbol: String) {
+        pages[page]
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack {
+                KissStyle.canvas.edgesIgnoringSafeArea(.all)
+
+                Circle()
+                    .fill(KissStyle.pink.opacity(0.10))
+                    .frame(width: geometry.size.width * 0.82)
+                    .blur(radius: 2)
+                    .offset(x: geometry.size.width * 0.38, y: -geometry.size.height * 0.31)
+
+                Circle()
+                    .fill(KissStyle.violet.opacity(0.09))
+                    .frame(width: geometry.size.width * 0.72)
+                    .blur(radius: 2)
+                    .offset(x: -geometry.size.width * 0.42, y: geometry.size.height * 0.36)
+
+                VStack(spacing: 0) {
+                    HStack(spacing: 9) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 13)
+                                .fill(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .topLeading, endPoint: .bottomTrailing))
+                                .frame(width: 38, height: 38)
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(.white)
+                        }
+                        Text("Kiss")
+                            .font(.system(size: 25, weight: .heavy, design: .rounded))
+                            .foregroundColor(KissStyle.ink)
+                        Spacer()
+                        Button(action: onComplete) {
+                            Text("Skip")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundColor(KissStyle.muted)
+                                .padding(.vertical, 10)
+                                .padding(.leading, 12)
+                        }
+                        .accessibilityLabel("Skip onboarding")
+                    }
+                    .padding(.top, 14)
+
+                    Spacer(minLength: 24)
+
+                    ZStack {
+                        Circle()
+                            .fill(LinearGradient(gradient: Gradient(colors: [KissStyle.pink.opacity(0.14), KissStyle.violet.opacity(0.14)]), startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: min(geometry.size.width * 0.66, 270), height: min(geometry.size.width * 0.66, 270))
+
+                        Circle()
+                            .stroke(Color.white.opacity(0.9), lineWidth: 1)
+                            .frame(width: min(geometry.size.width * 0.53, 218), height: min(geometry.size.width * 0.53, 218))
+
+                        Image(systemName: currentPage.symbol)
+                            .font(.system(size: 76, weight: .medium))
+                            .foregroundColor(KissStyle.pink)
+                            .shadow(color: KissStyle.pink.opacity(0.20), radius: 18, y: 8)
+                            .id(page)
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityHidden(true)
+
+                    Spacer(minLength: 28)
+
+                    VStack(spacing: 14) {
+                        Text(currentPage.eyebrow)
+                            .font(.system(size: 10, weight: .heavy, design: .rounded))
+                            .tracking(2.2)
+                            .foregroundColor(KissStyle.pink)
+
+                        Text(currentPage.title)
+                            .font(.system(size: 32, weight: .bold, design: .rounded))
+                            .foregroundColor(KissStyle.ink)
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.8)
+                            .lineLimit(2)
+
+                        Text(currentPage.detail)
+                            .font(.system(size: 15, weight: .regular))
+                            .foregroundColor(KissStyle.muted)
+                            .multilineTextAlignment(.center)
+                            .lineSpacing(5)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 310)
+                    }
+                    .padding(.horizontal, 22)
+                    .id(page)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+
+                    Spacer(minLength: 26)
+
+                    HStack(spacing: 8) {
+                        ForEach(0..<pages.count, id: \\.self) { index in
+                            Capsule()
+                                .fill(index == page ? KissStyle.pink : KissStyle.pink.opacity(0.18))
+                                .frame(width: index == page ? 24 : 7, height: 7)
+                        }
+                    }
+                    .accessibilityElement()
+                    .accessibilityLabel("Page \\(page + 1) of \\(pages.count)")
+
+                    Button(action: advance) {
+                        HStack(spacing: 9) {
+                            Text(page == pages.count - 1 ? "Get started" : "Continue")
+                                .font(.system(size: 16, weight: .bold))
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 13, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 17)
+                        .background(LinearGradient(gradient: Gradient(colors: [KissStyle.pink, KissStyle.violet]), startPoint: .leading, endPoint: .trailing))
+                        .clipShape(Capsule())
+                        .shadow(color: KissStyle.pink.opacity(0.22), radius: 15, y: 7)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    .padding(.top, 25)
+                    .accessibilityHint(page == pages.count - 1 ? "Opens the discovery screen" : "Moves to the next introduction page")
+
+                    Text("A little introduction before you explore.")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(KissStyle.muted.opacity(0.85))
+                        .padding(.top, 13)
+                        .padding(.bottom, 12)
+                }
+                .padding(.horizontal, 24)
+            }
+        }
+    }
+
+    private func advance() {
+        if page < pages.count - 1 {
+            withAnimation(.easeInOut(duration: 0.25)) { page += 1 }
+        } else {
+            onComplete()
         }
     }
 }
