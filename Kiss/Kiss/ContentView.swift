@@ -217,6 +217,10 @@ struct ContentView: View {
         actionHistory.last?.decision
     }
 
+    private var hasCurrentProfile: Bool {
+        currentProfile.map { _ in true } ?? false
+    }
+
     @State private var hasCompletedOnboarding = UserDefaults.standard.bool(forKey: "kiss.onboarding.completed")
 
     var body: some View {
@@ -276,8 +280,8 @@ struct ContentView: View {
                 actionBar
                     .padding(.horizontal, 24)
                     .padding(.bottom, 12)
-                    .opacity(currentProfile == nil ? 0.45 : 1)
-                    .disabled(currentProfile == nil || isProcessingDecision)
+                    .opacity(hasCurrentProfile ? 1 : 0.45)
+                    .disabled(!hasCurrentProfile || isProcessingDecision)
 
                 bottomNavigation
             }
@@ -387,6 +391,7 @@ struct ContentView: View {
             actionButton(symbol: "arrow.uturn.backward", tint: Color(red: 0.91, green: 0.68, blue: 0.25), size: 48) {
                 rewind()
             }
+            .disabled(actionHistory.isEmpty || isProcessingDecision)
             Spacer()
             actionButton(symbol: "xmark", tint: Color(red: 0.95, green: 0.31, blue: 0.42), size: 58) {
                 choosePass()
@@ -517,7 +522,9 @@ struct ContentView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
             dragOffset = .zero
             isProcessingDecision = false
-            if decision != .passed {
+            if case .passed = decision {
+                showMatch = false
+            } else {
                 showMatch = true
             }
         }
